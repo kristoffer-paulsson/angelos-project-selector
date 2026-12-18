@@ -21,7 +21,6 @@ import org.angproj.io.sel.notify.NotifySelectionKey
 import org.angproj.io.sel.notify.SelectNotifyOperation
 import org.angproj.io.sel.notify.SelectableNotify
 import kotlin.test.Test
-import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 
 class DriverTest {
@@ -66,7 +65,7 @@ class DriverTest {
         } as NotifySelectionKey
 
         var ticks = 0
-        clock(DurationUnit.SECONDS, 100) {
+        loop {
             key.takeIf {
                 it.canMakeReady(SelectNotifyOperation.OP_NOTIFY)
             }?.readyOps(SelectNotifyOperation.OP_NOTIFY)

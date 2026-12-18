@@ -20,6 +20,6 @@ import org.angproj.io.sel.Closeable
 
 public class ChannelSelectionKey<A: Closeable>(
     selector: AbstractSelector,
-    item: SelectableChannel,
+    item: SelectableChannel<A>,
     handler: suspend AbstractSelectionKey<A, SelectChannelOperation>.() -> Unit,
 ) : AbstractSelectionKey<A, SelectChannelOperation>(selector, item, handler)

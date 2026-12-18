@@ -15,6 +15,7 @@
 package org.angproj.io.sel.channel
 
 import kotlinx.coroutines.CoroutineScope
+import org.angproj.io.buf.seg.Segment.Companion.nullSegment
 import org.angproj.io.buf.seg.SegmentException
 import org.angproj.io.sel.WriteStream
 import org.angproj.sec.util.TypeSize
@@ -24,20 +25,29 @@ public class Sink(
     action: suspend CoroutineScope.() -> Unit
 ): Channel(key, action), WriteStream {
     public fun notifyRead() {
+        cleanupSegment<Unit>()
         _key.readyOps(SelectChannelOperation.OP_READ)
+    }
+
+    private inline fun<reified R: Any> prepareSegment() {
+        segment = segQueue.readySegment()
+        segment.limitAt(segment.size)
+    }
+
+    private inline fun<reified R: Any> cleanupSegment() {
+        if(segment.isNull()) return
+        segment.limitAt(pos)
+        pos = 0
+        segQueue.pushSegment()
+        segment = nullSegment
     }
 
     private inline fun<reified R: Any> nextSegment(write: () -> Unit) {
         try {
             write()
         } catch (_: SegmentException) {
-            segment.limitAt(pos)
-            pos = 0
-            with(segQueue) {
-                pushSegment()
-                segment = readySegment()
-            }
-            segment.limitAt(segment.size)
+            cleanupSegment<Unit>()
+            prepareSegment<Unit>()
 
             write()
         }

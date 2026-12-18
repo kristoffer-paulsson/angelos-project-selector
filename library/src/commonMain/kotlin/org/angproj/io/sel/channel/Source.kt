@@ -15,6 +15,7 @@
 package org.angproj.io.sel.channel
 
 import kotlinx.coroutines.CoroutineScope
+import org.angproj.io.buf.seg.Segment.Companion.nullSegment
 import org.angproj.io.buf.seg.SegmentException
 import org.angproj.io.sel.ReadStream
 import org.angproj.sec.util.TypeSize
@@ -24,18 +25,27 @@ public class Source(
     action: suspend CoroutineScope.() -> Unit
 ): Channel(key, action), ReadStream {
     public fun notifyWrite() {
+        cleanupSegment<Unit>()
         _key.readyOps(SelectChannelOperation.OP_WRITE)
+    }
+
+    private inline fun<reified R: Any> prepareSegment() {
+        segment = segQueue.popSegment()
+    }
+
+    private inline fun<reified R: Any> cleanupSegment() {
+        if(segment.isNull()) return
+        segment.limitAt(segment.size)
+        pos = 0
+        segQueue.recycleSegment()
+        segment = nullSegment
     }
 
     private inline fun<reified E: Number> nextSegment(read: () -> E): E = try {
         read()
     } catch (_: SegmentException) {
-        segment.limitAt(segment.size)
-        pos = 0
-        with(segQueue) {
-            recycleSegment()
-            segment = popSegment()
-        }
+        cleanupSegment<Unit>()
+        prepareSegment<Unit>()
 
         read()
     }

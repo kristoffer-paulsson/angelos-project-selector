@@ -17,7 +17,6 @@ package org.angproj.io.sel.channel
 import kotlinx.coroutines.CoroutineScope
 import org.angproj.io.buf.mem.MemoryManager
 import org.angproj.io.buf.seg.Segment
-import org.angproj.io.buf.util.UtilityAware
 import org.angproj.io.sel.AbstractSelector
 import org.angproj.io.sel.Closeable
 import org.angproj.io.sel.driver.Driver
@@ -101,7 +100,7 @@ public class SegmentQueue<S: Segment<S>>(
     public fun readySegment(): Segment<*> {
         check(_current == null) { "Blocking segment" }
         _current = memoryManager.allocate()
-        return checkNotNull(_current as Segment<*>)
+        return _current ?: Segment.nullSegment
     }
 
     public fun pushSegment() {
@@ -112,7 +111,7 @@ public class SegmentQueue<S: Segment<S>>(
     public fun popSegment(): Segment<*> {
         check(_current == null) { "Blocking segment" }
         _current = segmentQueue.removeLast()
-        return checkNotNull(_current as Segment<*>)
+        return _current ?: Segment.nullSegment
     }
 
     public fun recycleSegment() {
@@ -138,7 +137,9 @@ public abstract class Channel(
     action: suspend CoroutineScope.() -> Unit
 ) : Steward(action) {
     protected val segQueue: SegmentQueue<*> = _key.attachment()
+
     protected var segment: Segment<*> = Segment.nullSegment
+
     protected var pos: Int = 0
 
     public val remaining: Int
