@@ -67,6 +67,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(libs.kotlin.coroutines.core)
+            implementation(libs.kotlin.secrand)
+            implementation(libs.kotlin.buf)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
