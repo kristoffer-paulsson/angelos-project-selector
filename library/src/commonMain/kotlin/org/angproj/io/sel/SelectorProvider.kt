@@ -14,7 +14,22 @@
  */
 package org.angproj.io.sel
 
+import org.angproj.io.sel.channel.ClientSocket
+import org.angproj.io.sel.channel.FileSocket
+import org.angproj.io.sel.channel.Pipe
+import org.angproj.io.sel.channel.SelectableChannel
+import org.angproj.io.sel.channel.ServerSocket
+
 public interface SelectorProvider {
 
     public fun openSelector(): AbstractSelector
+
+    public suspend fun openPipe(): Pipe
+
+    public fun<S: SelectableChannel<*>> openFileSocket(): FileSocket<S>
+
+    public fun<S: SelectableChannel<*>> openServerSocket(): ServerSocket<S>
+
+    public fun<S: SelectableChannel<*>> openClientSocket(): ClientSocket<S>
+
 }

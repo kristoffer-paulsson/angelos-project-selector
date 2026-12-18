@@ -18,13 +18,13 @@ import org.angproj.io.sel.AbstractSelector
 import org.angproj.io.sel.Closeable
 import org.angproj.io.sel.driver.Driver
 
-public class Socket(selector: AbstractSelector = Driver.openSelector()) : SelectableChannel(selector) {
+public class Socket<A: Closeable>(selector: AbstractSelector = Driver.openSelector()) : SelectableChannel<A>(selector) {
 
-    public fun<A: Closeable> accept(attachment: A) {
+    public fun accept(attachment: A) {
         TODO()
     }
 
-    override suspend fun <A: Closeable> openImpl(attachment: A): ChannelSelectionKey<A> {
+    override suspend fun openImpl(attachment: A): ChannelSelectionKey<A> {
         return selector.register(this, SelectChannelOperation.OP_ACCEPT, attachment = attachment) {
             ChannelSelectionKey(selector, it) {
                 when{

@@ -1,0 +1,58 @@
+/**
+ * Copyright (c) 2026 by Kristoffer Paulsson <kristoffer.paulsson@talenten.se>.
+ *
+ * This software is available under the terms of the MIT license. Parts are licensed
+ * under different terms if stated. The legal terms are attached to the LICENSE file
+ * and are made available on:
+ *
+ *      https://opensource.org/licenses/MIT
+ *
+ * SPDX-License-Identifier: MIT
+ *
+ * Contributors:
+ *      Kristoffer Paulsson - initial implementation
+ */
+package org.angproj.io.sel.channel
+
+import kotlinx.coroutines.CoroutineScope
+import org.angproj.io.buf.seg.SegmentException
+import org.angproj.io.sel.ReadStream
+import org.angproj.sec.util.TypeSize
+
+public class Source(
+    key: ChannelSelectionKey<SegmentQueue<*>>,
+    action: suspend CoroutineScope.() -> Unit
+): Channel(key, action), ReadStream {
+    public fun notifyWrite() {
+        _key.readyOps(SelectChannelOperation.OP_WRITE)
+    }
+
+    private inline fun<reified E: Number> nextSegment(read: () -> E): E = try {
+        read()
+    } catch (_: SegmentException) {
+        segment.limitAt(segment.size)
+        pos = 0
+        with(segQueue) {
+            recycleSegment()
+            segment = popSegment()
+        }
+
+        read()
+    }
+
+    override fun readByte(): Byte = nextSegment {
+        segment.getByte(pos++)
+    }
+
+    override fun readShort(revOrder: Boolean): Short = nextSegment {
+        segment.getShort(pos, revOrder).also { pos += TypeSize.shortSize }
+    }
+
+    override fun readInt(revOrder: Boolean): Int = nextSegment {
+        segment.getInt(pos, revOrder).also { pos += TypeSize.intSize }
+    }
+
+    override fun readLong(revOrder: Boolean): Long = nextSegment {
+        segment.getLong(pos, revOrder).also { pos += TypeSize.longSize }
+    }
+}

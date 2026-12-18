@@ -15,12 +15,19 @@
 package org.angproj.io.sel.driver
 
 import kotlinx.coroutines.sync.Mutex
+import org.angproj.io.buf.mem.Default
 import org.angproj.io.sel.AbstractSelectionKey
 import org.angproj.io.sel.AbstractSelector
 import org.angproj.io.sel.Closeable
 import org.angproj.io.sel.SelectOperation
 import org.angproj.io.sel.Selector
 import org.angproj.io.sel.SelectorProvider
+import org.angproj.io.sel.channel.ClientSocket
+import org.angproj.io.sel.channel.FileSocket
+import org.angproj.io.sel.channel.Pipe
+import org.angproj.io.sel.channel.SegmentQueue
+import org.angproj.io.sel.channel.SelectableChannel
+import org.angproj.io.sel.channel.ServerSocket
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -88,7 +95,21 @@ public object Driver : SelectorProvider {
         ) {}
     }
 
-    public fun openPipe() {
+    public override suspend fun openPipe(): Pipe {
+        return Pipe(innerSelector).apply {
+            open(SegmentQueue(Default))
+        }
+    }
 
+    override fun <S : SelectableChannel<*>> openFileSocket(): FileSocket<S> {
+        throw UnsupportedOperationException()
+    }
+
+    override fun <S : SelectableChannel<*>> openServerSocket(): ServerSocket<S> {
+        throw UnsupportedOperationException()
+    }
+
+    override fun <S : SelectableChannel<*>> openClientSocket(): ClientSocket<S> {
+        throw UnsupportedOperationException()
     }
 }

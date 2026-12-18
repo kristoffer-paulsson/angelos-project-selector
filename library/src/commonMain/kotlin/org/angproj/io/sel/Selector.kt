@@ -43,8 +43,4 @@ public interface Selector {
         attachment: A,
         build: AbstractSelector.(I) -> AbstractSelectionKey<A, E>
     ): AbstractSelectionKey<A, *>
-
-    public companion object {
-         //public fun	open(): Selector { return }
-    }
 }

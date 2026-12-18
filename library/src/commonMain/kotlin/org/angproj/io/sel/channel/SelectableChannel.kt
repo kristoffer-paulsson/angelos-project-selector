@@ -19,16 +19,16 @@ import org.angproj.io.sel.AbstractSelector
 import org.angproj.io.sel.Closeable
 import org.angproj.io.sel.SelectorException
 
-public abstract class SelectableChannel(protected val selector: AbstractSelector) : AbstractSelectableItem() {
+public abstract class SelectableChannel<A: Closeable>(protected val selector: AbstractSelector) : AbstractSelectableItem() {
 
-    protected lateinit var _key: ChannelSelectionKey<*>
+    protected lateinit var _key: ChannelSelectionKey<A>
 
-    public suspend fun<A: Closeable> open(attachment: A) {
+    public suspend fun open(attachment: A) {
         if(::_key.isInitialized) throw SelectorException()
         _key = openImpl(attachment)
     }
 
-    protected abstract suspend fun<A: Closeable> openImpl(attachment: A): ChannelSelectionKey<A>
+    protected abstract suspend fun openImpl(attachment: A): ChannelSelectionKey<A>
 
     override val isOpen: Boolean
         get() = ::_key.isInitialized && _key.isValid()
