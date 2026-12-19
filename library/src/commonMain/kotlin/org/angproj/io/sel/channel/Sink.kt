@@ -18,12 +18,26 @@ import kotlinx.coroutines.CoroutineScope
 import org.angproj.io.buf.seg.Segment.Companion.nullSegment
 import org.angproj.io.buf.seg.SegmentException
 import org.angproj.io.sel.WriteStream
+import org.angproj.io.sel.driver.Steward
+import org.angproj.io.sel.driver.attend
 import org.angproj.sec.util.TypeSize
 
 public class Sink(
     key: ChannelSelectionKey<SegmentQueue<*>>,
-    action: suspend CoroutineScope.() -> Unit
-): Channel(key, action), WriteStream {
+    parent: Pipe,
+    action: suspend Sink.(CoroutineScope) -> Unit
+): Channel<Sink>(key, parent), WriteStream {
+
+    override val steward: Steward<Sink> = attend(this) {
+        prepareSegment<Unit>()
+        this.action(it)
+    }
+
+    init {
+        prepareSegment<Unit>()
+        _key.interestOps(SelectChannelOperation.OP_READ)
+    }
+
     public fun notifyRead() {
         cleanupSegment<Unit>()
         _key.readyOps(SelectChannelOperation.OP_READ)
@@ -78,5 +92,9 @@ public class Sink(
             segment.setLong(pos, value, revOrder)
             pos += TypeSize.longSize
         }
+    }
+
+    override fun closeImpl() {
+        _key.clearOps(SelectChannelOperation.OP_WRITE)
     }
 }

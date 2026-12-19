@@ -46,7 +46,7 @@ public abstract class Awakable<E> {
     public abstract fun wakeUp(): E
 }
 
-public abstract class Steward(action: suspend CoroutineScope.() -> Unit) : Awakable<Int>() {
+public abstract class Steward<E>(obj: E, action: suspend E.(CoroutineScope) -> Unit) : Awakable<Int>() {
     private var counter = 0
 
     override val job: Job = CoroutineScope(Dispatchers.Default).async {
@@ -54,7 +54,7 @@ public abstract class Steward(action: suspend CoroutineScope.() -> Unit) : Awaka
             sleep()
             while(counter > 0) {
                 counter--
-                action()
+                obj.action(this)
             }
             yield()
         }
@@ -78,7 +78,7 @@ public abstract class Steward(action: suspend CoroutineScope.() -> Unit) : Awaka
     }
 }
 
-public fun attend(action: suspend CoroutineScope.() -> Unit): Steward = object : Steward(action) {
+public fun<E> attend(obj: E, action: suspend E.(CoroutineScope) -> Unit): Steward<E> = object : Steward<E>(obj, action) {
 
 }
 

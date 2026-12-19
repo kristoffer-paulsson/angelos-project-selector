@@ -19,8 +19,11 @@ import org.angproj.io.buf.mem.MemoryManager
 import org.angproj.io.buf.seg.Segment
 import org.angproj.io.sel.AbstractSelector
 import org.angproj.io.sel.Closeable
+import org.angproj.io.sel.SelectorException
+import org.angproj.io.sel.Streamable
 import org.angproj.io.sel.driver.Driver
 import org.angproj.io.sel.driver.Steward
+import org.angproj.sec.util.ensure
 
 public class Pipe(selector: AbstractSelector = Driver.openSelector()): SelectableChannel<SegmentQueue<*>>(selector) {
 
@@ -38,11 +41,7 @@ public class Pipe(selector: AbstractSelector = Driver.openSelector()): Selectabl
                         sourceChannel().wakeUp()
                         interestOps(SelectChannelOperation.OP_WRITE)
                     }
-                    else -> {
-                        clearOps(SelectChannelOperation.OP_READ)
-                        clearOps(SelectChannelOperation.OP_WRITE)
-                        this@Pipe.close()
-                    }
+                    else -> ensure { SelectorException("Unhand-able operation type in pipe") }
                 }
             }
         } as ChannelSelectionKey
@@ -53,14 +52,14 @@ public class Pipe(selector: AbstractSelector = Driver.openSelector()): Selectabl
      * closed from deregister in AbstractSelector.
      */
     override fun closeImpl() {
-        if(::_source.isInitialized) { sourceChannel().job.cancel() }
-        if(::_sink.isInitialized) { sinkChannel().job.cancel() }
+        if(::_source.isInitialized) { sourceChannel().close() }
+        if(::_sink.isInitialized) { sinkChannel().close() }
     }
 
     private lateinit var _source: Source
-    public fun sourceChannel(action: suspend CoroutineScope.() -> Unit): Source {
+    public fun sourceChannel(action: suspend Source.(CoroutineScope) -> Unit): Source {
         check(!::_source.isInitialized && isOpen) { "Pipe has already been initialized" }
-        _source = Source(_key, action)
+        _source = Source(_key, this, action)
         return _source
     }
 
@@ -70,9 +69,9 @@ public class Pipe(selector: AbstractSelector = Driver.openSelector()): Selectabl
     }
 
     private lateinit var _sink: Sink
-    public fun sinkChannel(action: suspend CoroutineScope.() -> Unit): Sink {
+    public fun sinkChannel(action: suspend Sink.(CoroutineScope) -> Unit): Sink {
         check(!::_sink.isInitialized && isOpen) { "Pipe has already been initialized" }
-        _sink = Sink(_key, action)
+        _sink = Sink(_key, this, action)
         return _sink
     }
 
@@ -132,10 +131,17 @@ public class SegmentQueue<S: Segment<S>>(
     }
 }
 
-public abstract class Channel(
+public abstract class Channel<E>(
     protected val _key: ChannelSelectionKey<SegmentQueue<*>>,
-    action: suspend CoroutineScope.() -> Unit
-) : Steward(action) {
+    private val parent: Pipe
+): Streamable {
+    internal abstract val steward: Steward<E>
+
+    private var _closed = false
+
+    override val isOpen: Boolean
+        get() = !_closed
+
     protected val segQueue: SegmentQueue<*> = _key.attachment()
 
     protected var segment: Segment<*> = Segment.nullSegment
@@ -144,4 +150,17 @@ public abstract class Channel(
 
     public val remaining: Int
         get() = segment.limit - pos
+
+    internal fun wakeUp(): Int = steward.wakeUp()
+
+    protected abstract fun closeImpl()
+
+    override fun close() {
+        if(isOpen) {
+            _closed = true
+            steward.job.cancel()
+            closeImpl()
+            parent.close()
+        }
+    }
 }

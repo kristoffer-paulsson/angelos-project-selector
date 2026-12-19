@@ -18,12 +18,21 @@ import kotlinx.coroutines.CoroutineScope
 import org.angproj.io.buf.seg.Segment.Companion.nullSegment
 import org.angproj.io.buf.seg.SegmentException
 import org.angproj.io.sel.ReadStream
+import org.angproj.io.sel.driver.Steward
+import org.angproj.io.sel.driver.attend
 import org.angproj.sec.util.TypeSize
 
 public class Source(
     key: ChannelSelectionKey<SegmentQueue<*>>,
-    action: suspend CoroutineScope.() -> Unit
-): Channel(key, action), ReadStream {
+    parent: Pipe,
+    action: suspend Source.(CoroutineScope) -> Unit
+): Channel<Source>(key, parent), ReadStream {
+
+    override val steward: Steward<Source> = attend(this) {
+        prepareSegment<Unit>()
+        this.action(it)
+    }
+
     public fun notifyWrite() {
         cleanupSegment<Unit>()
         _key.readyOps(SelectChannelOperation.OP_WRITE)
@@ -41,13 +50,15 @@ public class Source(
         segment = nullSegment
     }
 
-    private inline fun<reified E: Number> nextSegment(read: () -> E): E = try {
-        read()
-    } catch (_: SegmentException) {
-        cleanupSegment<Unit>()
-        prepareSegment<Unit>()
+    private inline fun<reified E: Number> nextSegment(read: () -> E): E {
+        try {
+            return read()
+        } catch (_: SegmentException) {
+            cleanupSegment<Unit>()
+            prepareSegment<Unit>()
 
-        read()
+            return read()
+        }
     }
 
     override fun readByte(): Byte = nextSegment {
@@ -64,5 +75,9 @@ public class Source(
 
     override fun readLong(revOrder: Boolean): Long = nextSegment {
         segment.getLong(pos, revOrder).also { pos += TypeSize.longSize }
+    }
+
+    override fun closeImpl() {
+        _key.clearOps(SelectChannelOperation.OP_READ)
     }
 }
