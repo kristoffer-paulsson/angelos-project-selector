@@ -10,9 +10,116 @@ import org.angproj.sec.util.TypeSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import kotlin.test.assertFailsWith
 
 
 class PipeTest {
+
+    @Test
+    fun testSegmentQueue() {
+        val segQueue = SegmentQueue(Default)
+
+        // Initially empty
+        assertTrue { segQueue.current.isNull() }
+        assertEquals(0, segQueue.queueSize)
+
+        // Using uninitialized
+        assertFailsWith<IllegalStateException> {
+            segQueue.pushSegment()
+        }
+
+        assertFailsWith<IllegalStateException> {
+            segQueue.recycleSegment()
+        }
+
+        assertFailsWith<NoSuchElementException> {
+            segQueue.popSegment()
+        }
+
+        // Properly initialize
+        val seg = segQueue.readySegment()
+        assertFalse { seg.isNull() }
+        assertFalse(segQueue.current.isNull())
+        assertEquals(0, segQueue.queueSize)
+
+        // Tamper unorderly
+        assertFailsWith<IllegalStateException> {
+            segQueue.readySegment()
+        }
+
+        assertFailsWith<IllegalStateException> {
+            segQueue.popSegment()
+        }
+
+        // Wrong but doable
+        segQueue.recycleSegment()
+        assertTrue(segQueue.current.isNull())
+        assertEquals(0, segQueue.queueSize)
+
+        // Properly initialize and push
+        segQueue.readySegment()
+        segQueue.pushSegment()
+
+        assertTrue(segQueue.current.isNull())
+        assertEquals(1, segQueue.queueSize)
+
+        // Tamper unorderly
+        assertFailsWith<IllegalStateException> {
+            segQueue.pushSegment()
+        }
+
+        assertFailsWith<IllegalStateException> {
+            segQueue.recycleSegment()
+        }
+
+        // A second segment properly pushed
+        segQueue.readySegment()
+        segQueue.pushSegment()
+
+        assertEquals(2, segQueue.queueSize)
+
+        // Properly pop segment
+        val seg2 = segQueue.popSegment()
+
+        assertFalse { seg.isNull() }
+        assertFalse(segQueue.current.isNull())
+        assertEquals(1, segQueue.queueSize)
+
+        // Tampering
+        assertFailsWith<IllegalStateException> {
+            segQueue.readySegment()
+        }
+
+        assertFailsWith<IllegalStateException> {
+            segQueue.popSegment()
+        }
+
+        // Wrong but doable
+        segQueue.pushSegment()
+
+        // Pop and recycle properly
+        segQueue.popSegment()
+        segQueue.recycleSegment()
+
+        assertTrue(segQueue.current.isNull())
+        assertEquals(1, segQueue.queueSize)
+
+        // For show, adding a segment to current
+        segQueue.readySegment()
+
+        // Closing
+        segQueue.close()
+
+        assertTrue(segQueue.current.isNull())
+        assertEquals(0, segQueue.queueSize)
+
+        // Trying to restart
+        assertFailsWith<IllegalStateException> {
+            segQueue.readySegment()
+        }
+    }
+
     suspend fun breakSegmentDataShuffle(
         size: Int,
         sinkWrite: (Sink, Segment<*>, Int) -> Unit,

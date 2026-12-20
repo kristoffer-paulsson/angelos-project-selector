@@ -102,6 +102,7 @@ public class SegmentQueue<S: Segment<S>>(
         get() = _current ?: Segment.nullSegment
 
     public fun readySegment(): Segment<*> {
+        check(!_closed) { "Pipe has already closed" }
         check(_current == null) { "Blocking segment" }
         _current = memoryManager.allocate()
         return _current ?: Segment.nullSegment
