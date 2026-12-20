@@ -15,6 +15,8 @@
 package org.angproj.io.sel.driver
 
 import org.angproj.io.buf.mem.Default
+import org.angproj.io.buf.mem.MemoryManager
+import org.angproj.io.buf.seg.Segment
 import org.angproj.io.sel.AbstractSelector
 import org.angproj.io.sel.CoroSelector
 import org.angproj.io.sel.SelectorProvider
@@ -35,7 +37,7 @@ public object Driver : SelectorProvider {
         return innerSelector
     }
 
-    public override suspend fun openPipe(mode: Pipe.Mode): Pipe {
+    public override suspend fun<S: Segment<S>> openPipe(memMgr: MemoryManager<S>, mode: Pipe.Mode): Pipe {
         return Pipe(innerSelector, mode).apply {
             open(SegmentQueue(Default))
         }

@@ -96,7 +96,7 @@ class ColorGeneratorTest {
     fun generatePalette() {
         val cg = ColorGenerator()
         var cnt = 0
-        cg.lightnessLoop { p, u ->
+        cg.lightnessLoop { p, _ ->
             val c = cg.colorCount(p)
             cg.lightnessLevel(p, c) { f, ll ->
                 val h = cg.hue(c, f)
@@ -115,8 +115,8 @@ class ColorGeneratorTest {
 
     @Test
     fun testLightnessLevel() {
-        var cnt = 0
-        /*ColorGenerator().lightnessLevel(1f, 0f, 100) { f, ll ->
+        /*var cnt = 0
+        ColorGenerator().lightnessLevel(1f, 0f, 100) { f, ll ->
             //assertEquals((100-f).toFloat() / 100.0f, ll )
             cnt++
         }*/

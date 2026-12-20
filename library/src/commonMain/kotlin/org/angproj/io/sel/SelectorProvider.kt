@@ -14,6 +14,8 @@
  */
 package org.angproj.io.sel
 
+import org.angproj.io.buf.mem.MemoryManager
+import org.angproj.io.buf.seg.Segment
 import org.angproj.io.sel.channel.ClientSocket
 import org.angproj.io.sel.channel.FileSocket
 import org.angproj.io.sel.channel.Pipe
@@ -24,7 +26,7 @@ public interface SelectorProvider {
 
     public fun openSelector(): AbstractSelector
 
-    public suspend fun openPipe(mode: Pipe.Mode = Pipe.Mode.PUSH): Pipe
+    public suspend fun<S: Segment<S>> openPipe(memMgr: MemoryManager<S>, mode: Pipe.Mode = Pipe.Mode.PUSH): Pipe
 
     public fun<S: SelectableChannel<*>> openFileSocket(): FileSocket<S>
 

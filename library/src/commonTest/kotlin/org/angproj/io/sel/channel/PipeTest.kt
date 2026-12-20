@@ -3,9 +3,9 @@ package org.angproj.io.sel.channel
 import kotlinx.coroutines.test.runTest
 import org.angproj.io.buf.mem.Default
 import org.angproj.io.buf.seg.Segment
+import org.angproj.io.sel.Mocks
 import org.angproj.io.sel.Sampler
 import org.angproj.io.sel.Stubs
-import org.angproj.io.sel.driver.Driver
 import org.angproj.sec.util.TypeSize
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,9 +18,9 @@ class PipeTest {
         sinkWrite: (Sink, Segment<*>, Int) -> Unit,
         sourceAssert: (Source, Segment<*>, Int) -> Unit
     ) {
-        Stubs.stubCoroSelectorLoopUntilZeroKeys(Driver) { sp, _ ->
+        Stubs.stubCoroSelectorLoopUntilZeroKeys(Mocks.mockSelectorProvider()) { sp, _ ->
             val testSeg = Sampler.healthySample()
-            with(sp.openPipe()) {
+            with(sp.openPipe(Default)) {
                 val sink = sinkChannel { }
                 sourceChannel {
                     assertEquals(0x7F, readByte())
@@ -45,8 +45,8 @@ class PipeTest {
     fun testNotifyReadWrite() = runTest {
         var sinkNotified = false
         var sourceNotified = false
-        Stubs.stubCoroSelectorLoopUntilZeroKeys(Driver) { sp, _ ->
-            with(sp.openPipe()) {
+        Stubs.stubCoroSelectorLoopUntilZeroKeys(Mocks.mockSelectorProvider()) { sp, _ ->
+            with(sp.openPipe(Default)) {
                 sinkChannel {
                     sinkNotified = true
                     close()
@@ -67,8 +67,8 @@ class PipeTest {
     fun testNotifyWriteRead() = runTest {
         var sinkNotified = false
         var sourceNotified = false
-        Stubs.stubCoroSelectorLoopUntilZeroKeys(Driver) { sp, _ ->
-            with(sp.openPipe(Pipe.Mode.PULL)) {
+        Stubs.stubCoroSelectorLoopUntilZeroKeys(Mocks.mockSelectorProvider()) { sp, _ ->
+            with(sp.openPipe(Default, Pipe.Mode.PULL)) {
                 sinkChannel {
                     sinkNotified = true
                     notifyRead()

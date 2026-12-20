@@ -14,12 +14,39 @@
  */
 package org.angproj.io.sel
 
-import org.angproj.sec.stat.BenchmarkArticle
-import kotlin.random.Random
+import org.angproj.io.buf.mem.Default
+import org.angproj.io.buf.mem.MemoryManager
+import org.angproj.io.buf.seg.Segment
+import org.angproj.io.sel.channel.ClientSocket
+import org.angproj.io.sel.channel.FileSocket
+import org.angproj.io.sel.channel.Pipe
+import org.angproj.io.sel.channel.SegmentQueue
+import org.angproj.io.sel.channel.SelectableChannel
+import org.angproj.io.sel.channel.ServerSocket
 
 object Mocks {
-    fun mockBenchmarkArticle(sampleByteSize: Int): BenchmarkArticle<Random> = object: BenchmarkArticle<Random>(Random) {
-        override fun byteSizeImpl(): Int = sampleByteSize
-        override fun nextSample(): ByteArray = allocSampleArray().apply { article.nextBytes(this) }
+    fun mockSelectorProvider(): SelectorProvider = object : SelectorProvider {
+        private val innerSelector by lazy { CoroSelector(this) }
+
+        override fun openSelector(): AbstractSelector = innerSelector
+
+        override suspend fun <S : Segment<S>> openPipe(
+            memMgr: MemoryManager<S>,
+            mode: Pipe.Mode
+        ) = Pipe(innerSelector, mode).apply {
+            open(SegmentQueue(Default))
+        }
+
+        override fun <S : SelectableChannel<*>> openFileSocket(): FileSocket<S> {
+            TODO("Not yet implemented")
+        }
+
+        override fun <S : SelectableChannel<*>> openServerSocket(): ServerSocket<S> {
+            TODO("Not yet implemented")
+        }
+
+        override fun <S : SelectableChannel<*>> openClientSocket(): ClientSocket<S> {
+            TODO("Not yet implemented")
+        }
     }
 }
