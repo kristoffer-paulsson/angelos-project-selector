@@ -9,6 +9,7 @@ android-compileSdk = "36"
 jnr = "0.33.3"
 
 [libraries]
+kotlin-conc = { module = "org.angproj.conc:angelos-project-conc", version = "0.1.9-alpha.1" }
 kotlin-buf = { module = "org.angproj.io.buf:angelos-project-buffer", version = "1.1.0-alpha.5" }
 kotlin-secrand = { module = "org.angproj.sec:angelos-project-secrand", version = "0.13.0-alpha.1" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

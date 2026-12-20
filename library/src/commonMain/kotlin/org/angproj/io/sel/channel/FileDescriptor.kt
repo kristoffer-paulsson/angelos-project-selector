@@ -17,8 +17,13 @@ package org.angproj.io.sel.channel
 import org.angproj.io.sel.AbstractSelector
 import org.angproj.io.sel.Closeable
 
-public interface FileDescriptor<S: SelectableChannel>: Closeable {
+public interface FileDescriptor<S: SelectableChannel<*>>: Closeable {
     public val selector: AbstractSelector
     public val channel: S
+
+    public fun channel(value: S)
+
     public val index: Long
+
+    public fun index(value: Long)
 }

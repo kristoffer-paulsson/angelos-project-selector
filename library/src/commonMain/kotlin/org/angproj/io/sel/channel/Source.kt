@@ -33,6 +33,10 @@ public class Source(
         this.action(it)
     }
 
+    init {
+        _key.interestOps(SelectChannelOperation.OP_WRITE)
+    }
+
     public fun notifyWrite() {
         cleanupSegment<Unit>()
         _key.readyOps(SelectChannelOperation.OP_WRITE)
@@ -62,7 +66,7 @@ public class Source(
     }
 
     override fun readByte(): Byte = nextSegment {
-        segment.getByte(pos++)
+        segment.getByte(pos).also { pos++ }
     }
 
     override fun readShort(revOrder: Boolean): Short = nextSegment {

@@ -95,8 +95,8 @@ public object Driver : SelectorProvider {
         ) {}
     }
 
-    public override suspend fun openPipe(): Pipe {
-        return Pipe(innerSelector).apply {
+    public override suspend fun openPipe(mode: Pipe.Mode): Pipe {
+        return Pipe(innerSelector, mode).apply {
             open(SegmentQueue(Default))
         }
     }

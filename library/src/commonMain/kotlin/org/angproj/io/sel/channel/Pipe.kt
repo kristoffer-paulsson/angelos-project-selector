@@ -25,7 +25,12 @@ import org.angproj.io.sel.driver.Driver
 import org.angproj.io.sel.driver.Steward
 import org.angproj.sec.util.ensure
 
-public class Pipe(selector: AbstractSelector = Driver.openSelector()): SelectableChannel<SegmentQueue<*>>(selector) {
+public class Pipe(
+    selector: AbstractSelector = Driver.openSelector(),
+    public val mode: Mode = Mode.PUSH
+): SelectableChannel<SegmentQueue<*>>(selector) {
+
+    public enum class Mode { PULL, PUSH; }
 
     override suspend fun openImpl(attachment: SegmentQueue<*>): ChannelSelectionKey<SegmentQueue<*>> {
         return selector.register(this, SelectChannelOperation.OP_WRITE, attachment = attachment) {
@@ -41,7 +46,7 @@ public class Pipe(selector: AbstractSelector = Driver.openSelector()): Selectabl
                         sourceChannel().wakeUp()
                         interestOps(SelectChannelOperation.OP_WRITE)
                     }
-                    else -> ensure { SelectorException("Unhand-able operation type in pipe") }
+                    else -> ensure { SelectorException("Unhandleable operation type in pipe") }
                 }
             }
         } as ChannelSelectionKey

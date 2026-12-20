@@ -24,7 +24,7 @@ public interface SelectorProvider {
 
     public fun openSelector(): AbstractSelector
 
-    public suspend fun openPipe(): Pipe
+    public suspend fun openPipe(mode: Pipe.Mode = Pipe.Mode.PUSH): Pipe
 
     public fun<S: SelectableChannel<*>> openFileSocket(): FileSocket<S>
 

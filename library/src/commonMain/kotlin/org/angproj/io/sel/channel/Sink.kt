@@ -18,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import org.angproj.io.buf.seg.Segment.Companion.nullSegment
 import org.angproj.io.buf.seg.SegmentException
 import org.angproj.io.sel.WriteStream
+import org.angproj.io.sel.channel.Pipe.Mode
 import org.angproj.io.sel.driver.Steward
 import org.angproj.io.sel.driver.attend
 import org.angproj.sec.util.TypeSize
@@ -34,7 +35,7 @@ public class Sink(
     }
 
     init {
-        prepareSegment<Unit>()
+        if(parent.mode == Mode.PUSH) prepareSegment<Unit>()
         _key.interestOps(SelectChannelOperation.OP_READ)
     }
 
@@ -69,7 +70,8 @@ public class Sink(
 
     override fun writeByte(value: Byte) {
         nextSegment<Unit> {
-            segment.setByte(pos++, value)
+            segment.setByte(pos, value)
+            pos++
         }
     }
 
