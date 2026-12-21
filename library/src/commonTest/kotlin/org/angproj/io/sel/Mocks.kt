@@ -23,6 +23,7 @@ import org.angproj.io.sel.channel.Pipe
 import org.angproj.io.sel.channel.SegmentQueue
 import org.angproj.io.sel.channel.SelectableChannel
 import org.angproj.io.sel.channel.ServerSocket
+import org.angproj.sec.util.ensure
 
 object Mocks {
     fun mockSelectorProvider(): SelectorProvider = object : SelectorProvider {
@@ -38,15 +39,15 @@ object Mocks {
         }
 
         override fun <S : SelectableChannel<*>> openFileSocket(): FileSocket<S> {
-            TODO("Not yet implemented")
+            ensure { UnsupportedOperationException("Not available") }
         }
 
         override fun <S : SelectableChannel<*>> openServerSocket(): ServerSocket<S> {
-            TODO("Not yet implemented")
+            ensure { UnsupportedOperationException("Not available") }
         }
 
         override fun <S : SelectableChannel<*>> openClientSocket(): ClientSocket<S> {
-            TODO("Not yet implemented")
+            ensure { UnsupportedOperationException("Not available") }
         }
     }
 }
