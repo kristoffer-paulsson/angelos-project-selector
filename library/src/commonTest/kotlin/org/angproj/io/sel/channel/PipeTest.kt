@@ -12,9 +12,39 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
 
 
 class PipeTest {
+
+    @Test
+    fun testPipe() = runTest {
+        val pipe = Mocks.mockSelectorProvider().openPipe(Default)
+
+        assertFailsWith<IllegalStateException> {
+            pipe.sinkChannel()
+        }
+
+        assertFailsWith<IllegalStateException> {
+            pipe.sourceChannel()
+        }
+
+        val sink = pipe.sinkChannel { }
+        assertNotNull(sink)
+
+        val source = pipe.sourceChannel { }
+        assertNotNull(source)
+
+        assertSame(sink, pipe.sinkChannel())
+        assertSame(source, pipe.sourceChannel())
+
+        assertTrue { pipe.isOpen }
+
+        pipe.close()
+
+        assertFalse { pipe.isOpen }
+    }
 
     @Test
     fun testSegmentQueue() {
@@ -82,7 +112,7 @@ class PipeTest {
         // Properly pop segment
         val seg2 = segQueue.popSegment()
 
-        assertFalse { seg.isNull() }
+        assertFalse { seg2.isNull() }
         assertFalse(segQueue.current.isNull())
         assertEquals(1, segQueue.queueSize)
 
