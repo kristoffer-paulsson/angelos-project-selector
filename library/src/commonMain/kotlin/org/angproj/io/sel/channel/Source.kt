@@ -20,6 +20,7 @@ import org.angproj.io.buf.seg.SegmentException
 import org.angproj.io.sel.ReadStream
 import org.angproj.io.sel.driver.Steward
 import org.angproj.io.sel.driver.attend
+import org.angproj.sec.util.Octet
 import org.angproj.sec.util.TypeSize
 
 public class Source(
@@ -65,20 +66,39 @@ public class Source(
         }
     }
 
+    private inline fun<reified R: Any> joinOverSegment(size: Int, revOrder: Boolean): Long {
+        return when(revOrder) {
+            false -> Octet.read(this, pos, size) { _ -> readByte() }
+            else -> Octet.readRev(this, pos, size) { _ -> readByte() }
+        }
+    }
+
     override fun readByte(): Byte = nextSegment {
         segment.getByte(pos).also { pos++ }
     }
 
-    override fun readShort(revOrder: Boolean): Short = nextSegment {
-        segment.getShort(pos, revOrder).also { pos += TypeSize.shortSize }
+    override fun readShort(revOrder: Boolean): Short {
+        try {
+            return segment.getShort(pos, revOrder).also { pos += TypeSize.shortSize }
+        } catch (_: SegmentException) {
+            return joinOverSegment<Unit>(TypeSize.shortSize, revOrder).toShort()
+        }
     }
 
-    override fun readInt(revOrder: Boolean): Int = nextSegment {
-        segment.getInt(pos, revOrder).also { pos += TypeSize.intSize }
+    override fun readInt(revOrder: Boolean): Int {
+        try {
+            return segment.getInt(pos, revOrder).also { pos += TypeSize.intSize }
+        } catch (_: SegmentException) {
+            return joinOverSegment<Unit>(TypeSize.intSize, revOrder).toInt()
+        }
     }
 
-    override fun readLong(revOrder: Boolean): Long = nextSegment {
-        segment.getLong(pos, revOrder).also { pos += TypeSize.longSize }
+    override fun readLong(revOrder: Boolean): Long {
+        try {
+            return segment.getLong(pos, revOrder).also { pos += TypeSize.longSize }
+        } catch (_: SegmentException) {
+            return joinOverSegment<Unit>(TypeSize.longSize, revOrder)
+        }
     }
 
     override fun closeImpl() {

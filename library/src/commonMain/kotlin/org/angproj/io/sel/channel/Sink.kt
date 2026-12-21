@@ -21,6 +21,7 @@ import org.angproj.io.sel.WriteStream
 import org.angproj.io.sel.channel.Pipe.Mode
 import org.angproj.io.sel.driver.Steward
 import org.angproj.io.sel.driver.attend
+import org.angproj.sec.util.Octet
 import org.angproj.sec.util.TypeSize
 
 public class Sink(
@@ -68,6 +69,17 @@ public class Sink(
         }
     }
 
+    private inline fun<reified E: Number> splitOverSegment(size: Int, revOrder: Boolean, value: E, write: () -> Unit) {
+        try {
+            write()
+        } catch (_: SegmentException) {
+            when(revOrder) {
+                false -> Octet.write(value.toLong(), this, pos, size) { _, v -> writeByte(v) }
+                else -> Octet.writeRev(value.toLong(), this, pos, size) { _, v -> writeByte(v) }
+            }
+        }
+    }
+
     override fun writeByte(value: Byte) {
         nextSegment<Unit> {
             segment.setByte(pos, value)
@@ -76,21 +88,21 @@ public class Sink(
     }
 
     override fun writeShort(value: Short, revOrder: Boolean) {
-        nextSegment<Unit> {
+        splitOverSegment(TypeSize.shortSize, revOrder, value) {
             segment.setShort(pos, value, revOrder)
             pos += TypeSize.shortSize
         }
     }
 
     override fun writeInt(value: Int, revOrder: Boolean) {
-        nextSegment<Unit> {
+        splitOverSegment(TypeSize.intSize, revOrder, value) {
             segment.setInt(pos, value, revOrder)
             pos += TypeSize.intSize
         }
     }
 
     override fun writeLong(value: Long, revOrder: Boolean) {
-        nextSegment<Unit> {
+        splitOverSegment(TypeSize.longSize, revOrder, value) {
             segment.setLong(pos, value, revOrder)
             pos += TypeSize.longSize
         }
