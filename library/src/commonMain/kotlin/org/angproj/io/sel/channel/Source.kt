@@ -29,6 +29,10 @@ public class Source(
     action: suspend Source.(CoroutineScope) -> Unit
 ): Channel<Source>(key, parent), ReadStream {
 
+    private var _readableBytes: Int = 0
+    public val bytesToRead: Int
+        get() = _readableBytes - pos
+
     override val steward: Steward<Source> = attend(this) {
         prepareSegment<Unit>()
         this.action(it)
@@ -44,13 +48,14 @@ public class Source(
     }
 
     private inline fun<reified R: Any> prepareSegment() {
+        _readableBytes = segQueue.effectiveBytes
         segment = segQueue.popSegment()
     }
 
     private inline fun<reified R: Any> cleanupSegment() {
         if(segment.isNull()) return
         segment.limitAt(segment.size)
-        pos = 0
+        resetPosition()
         segQueue.recycleSegment()
         segment = nullSegment
     }

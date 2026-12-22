@@ -53,7 +53,7 @@ public class Sink(
     private inline fun<reified R: Any> cleanupSegment() {
         if(segment.isNull()) return
         segment.limitAt(pos)
-        pos = 0
+        resetPosition()
         segQueue.pushSegment()
         segment = nullSegment
     }

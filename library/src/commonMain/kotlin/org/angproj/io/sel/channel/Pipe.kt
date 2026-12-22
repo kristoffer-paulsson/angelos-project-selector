@@ -96,6 +96,14 @@ public class SegmentQueue<S: Segment<S>>(
     public val queueSize: Int
         get() = segmentQueue.size
 
+    private var _bytesAllocated = 0
+    public val bytesAllocated: Int
+        get() = _bytesAllocated
+
+    private var _effectiveBytes = 0
+    public val effectiveBytes: Int
+        get() = _effectiveBytes
+
     private var _current: S? = null
 
     public val current: Segment<*>
@@ -105,22 +113,31 @@ public class SegmentQueue<S: Segment<S>>(
         check(!_closed) { "Pipe has already closed" }
         check(_current == null) { "Blocking segment" }
         _current = memoryManager.allocate()
+        _current?.let {
+            it.limitAt(it.size)
+            _bytesAllocated += it.size
+        }
         return _current ?: Segment.nullSegment
     }
 
     public fun pushSegment() {
         segmentQueue.addFirst(checkNotNull(_current))
+        _effectiveBytes += _current!!.limit
         _current = null
     }
 
     public fun popSegment(): Segment<*> {
         check(_current == null) { "Blocking segment" }
         _current = segmentQueue.removeLast()
+        _effectiveBytes -= _current!!.limit
         return _current ?: Segment.nullSegment
     }
 
     public fun recycleSegment() {
-        memoryManager.recycle(checkNotNull(_current))
+        checkNotNull(_current).let {
+            _bytesAllocated -= it.size
+        }
+        memoryManager.recycle(_current!!)
         _current = null
     }
 
@@ -133,6 +150,8 @@ public class SegmentQueue<S: Segment<S>>(
             _current = null
         }
         segmentQueue.forEach { memoryManager.recycle(it) }
+        _bytesAllocated = 0
+        _effectiveBytes = 0
         segmentQueue.clear()
     }
 }
@@ -154,8 +173,17 @@ public abstract class Channel<E>(
 
     protected var pos: Int = 0
 
+    protected var _byteCount: Long = 0L
+    public val byteCount: Long
+        get() = _byteCount + pos
+
     public val remaining: Int
         get() = segment.limit - pos
+
+    protected fun resetPosition() {
+        _byteCount += pos
+        pos = 0
+    }
 
     internal fun wakeUp(): Int = steward.wakeUp()
 
