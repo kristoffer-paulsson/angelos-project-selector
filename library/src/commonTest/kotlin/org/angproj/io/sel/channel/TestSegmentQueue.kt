@@ -17,6 +17,9 @@ class TestSegmentQueue {
         assertEquals(0, segmentQueue.bytesAllocated)
         assertEquals(0, segmentQueue.effectiveBytes)
         assertTrue(segmentQueue.current.isNull())
+        assertFailsWith<IllegalStateException> { segmentQueue.pushSegment() }
+        assertFailsWith<IllegalStateException> { segmentQueue.recycleSegment() }
+        assertFailsWith<NoSuchElementException> { segmentQueue.popSegment() }
     }
 
     @Test
@@ -29,6 +32,7 @@ class TestSegmentQueue {
         assertEquals(4096, segmentQueue.bytesAllocated)
         assertEquals(0, segmentQueue.effectiveBytes)
         assertSame(segmentQueue.current, segment)
+        assertTrue(!segmentQueue.current.isNull())
     }
 
     @Test
@@ -152,5 +156,6 @@ class TestSegmentQueue {
         assertEquals(0, segmentQueue.bytesAllocated)
         assertEquals(0, segmentQueue.effectiveBytes)
         assertTrue(segmentQueue.current.isNull())
+        assertFailsWith<IllegalStateException> { segmentQueue.readySegment() }
     }
 }
