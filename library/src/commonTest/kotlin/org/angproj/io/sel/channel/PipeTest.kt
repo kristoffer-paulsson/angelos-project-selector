@@ -18,32 +18,59 @@ import kotlin.test.assertSame
 
 class PipeTest {
 
+    suspend fun pipeEnv(
+        env: suspend Pipe.() -> Unit,
+    ) {
+        val pipe = Mocks.mockSelectorProvider().openPipe(Default)
+        pipe.env()
+        pipe.close()
+    }
+
     @Test
     fun testPipe() = runTest {
         val pipe = Mocks.mockSelectorProvider().openPipe(Default)
 
-        assertFailsWith<IllegalStateException> {
-            pipe.sinkChannel()
-        }
-
-        assertFailsWith<IllegalStateException> {
-            pipe.sourceChannel()
-        }
-
-        val sink = pipe.sinkChannel { }
-        assertNotNull(sink)
-
-        val source = pipe.sourceChannel { }
-        assertNotNull(source)
-
-        assertSame(sink, pipe.sinkChannel())
-        assertSame(source, pipe.sourceChannel())
-
-        assertTrue { pipe.isOpen }
-
         pipe.close()
 
         assertFalse { pipe.isOpen }
+    }
+
+    @Test
+    fun testNonInitSink() = runTest {
+        pipeEnv {
+            assertFailsWith<IllegalStateException> {
+                sinkChannel()
+            }
+        }
+    }
+
+    @Test
+    fun testInitSink() = runTest {
+        pipeEnv {
+            val sink = sinkChannel { }
+
+            assertNotNull(sink)
+            assertSame(sink, sinkChannel())
+        }
+    }
+
+    @Test
+    fun testNonInitSource() = runTest {
+        pipeEnv {
+            assertFailsWith<IllegalStateException> {
+                sourceChannel()
+            }
+        }
+    }
+
+    @Test
+    fun testInitSource() = runTest {
+        pipeEnv {
+            val source = sourceChannel { }
+
+            assertNotNull(source)
+            assertSame(source, sourceChannel())
+        }
     }
 
     suspend fun breakSegmentDataShuffle(
