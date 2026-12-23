@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 import kotlin.test.assertSame
 import kotlin.test.assertFailsWith
 
-class TestSegmentQueue {
+class SegmentQueueTest {
     @Test
     fun testInitialize() {
         val segmentQueue = SegmentQueue(Default)
@@ -17,9 +17,25 @@ class TestSegmentQueue {
         assertEquals(0, segmentQueue.bytesAllocated)
         assertEquals(0, segmentQueue.effectiveBytes)
         assertTrue(segmentQueue.current.isNull())
-        assertFailsWith<IllegalStateException> { segmentQueue.pushSegment() }
-        assertFailsWith<IllegalStateException> { segmentQueue.recycleSegment() }
-        assertFailsWith<NoSuchElementException> { segmentQueue.popSegment() }
+    }
+
+    @Test
+    fun testToggleMode() {
+        val segmentQueue = SegmentQueue(Default)
+
+        segmentQueue.toggleMode()
+
+        assertEquals(0, segmentQueue.queueSize)
+        assertEquals(0, segmentQueue.bytesAllocated)
+        assertEquals(0, segmentQueue.effectiveBytes)
+    }
+
+    @Test
+    fun testToggleModeWhenBusy() {
+        val segmentQueue = SegmentQueue(Default)
+        segmentQueue.readySegment()
+
+        assertFailsWith<IllegalStateException> { segmentQueue.toggleMode() }
     }
 
     @Test
@@ -33,6 +49,15 @@ class TestSegmentQueue {
         assertEquals(0, segmentQueue.effectiveBytes)
         assertSame(segmentQueue.current, segment)
         assertTrue(!segmentQueue.current.isNull())
+    }
+
+    @Test
+    fun testReadySegmentWrongMode() {
+        val segmentQueue = SegmentQueue(Default)
+
+        segmentQueue.toggleMode()
+
+        assertFailsWith<IllegalStateException> { segmentQueue.readySegment() }
     }
 
     @Test
@@ -74,6 +99,22 @@ class TestSegmentQueue {
     }
 
     @Test
+    fun testPushSegmentWrongMode() {
+        val segmentQueue = SegmentQueue(Default)
+        segmentQueue.readySegment()
+        segmentQueue.pushSegment()
+        segmentQueue.toggleMode()
+        segmentQueue.popSegment()
+
+        assertFailsWith<IllegalStateException> { segmentQueue.pushSegment() }
+
+        assertEquals(0, segmentQueue.queueSize)
+        assertEquals(4096, segmentQueue.bytesAllocated)
+        assertEquals(0, segmentQueue.effectiveBytes)
+        assertTrue(!segmentQueue.current.isNull())
+    }
+
+    @Test
     fun testPopSegmentWhenBusy() {
         val segmentQueue = SegmentQueue(Default)
         segmentQueue.readySegment()
@@ -88,11 +129,29 @@ class TestSegmentQueue {
     @Test
     fun testPopSegment() {
         val segmentQueue = SegmentQueue(Default)
+        segmentQueue.toggleMode()
 
         assertFailsWith<NoSuchElementException> { segmentQueue.popSegment() }
 
         assertEquals(0, segmentQueue.queueSize)
         assertEquals(0, segmentQueue.bytesAllocated)
+        assertTrue(segmentQueue.current.isNull())
+    }
+
+    @Test
+    fun testPopSegmentWithQueueWrongMode() {
+        val segmentQueue = SegmentQueue(Default)
+        segmentQueue.readySegment().apply {
+            setLong(0, 0x7F70605040302010, false)
+            limitAt(TypeSize.longSize)
+        }
+        segmentQueue.pushSegment()
+
+        assertFailsWith<IllegalStateException> { segmentQueue.popSegment() }
+
+        assertEquals(1, segmentQueue.queueSize)
+        assertEquals(4096, segmentQueue.bytesAllocated)
+        assertEquals(TypeSize.longSize, segmentQueue.effectiveBytes)
         assertTrue(segmentQueue.current.isNull())
     }
 
@@ -104,6 +163,7 @@ class TestSegmentQueue {
             limitAt(TypeSize.longSize)
         }
         segmentQueue.pushSegment()
+        segmentQueue.toggleMode()
 
         val segment = segmentQueue.popSegment()
 
@@ -116,6 +176,7 @@ class TestSegmentQueue {
     @Test
     fun testRecycleSegmentWhenEmpty() {
         val segmentQueue = SegmentQueue(Default)
+        segmentQueue.toggleMode()
 
         assertFailsWith<IllegalStateException> { segmentQueue.recycleSegment() }
 
@@ -131,6 +192,9 @@ class TestSegmentQueue {
             setLong(0, 0x7F70605040302010, false)
             limitAt(TypeSize.longSize)
         }
+        segmentQueue.pushSegment()
+        segmentQueue.toggleMode()
+        segmentQueue.popSegment()
 
         segmentQueue.recycleSegment()
 

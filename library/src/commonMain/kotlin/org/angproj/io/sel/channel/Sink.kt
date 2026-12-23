@@ -42,6 +42,7 @@ public class Sink(
 
     public fun notifyRead() {
         cleanupSegment<Unit>()
+        segQueue.toggleMode()
         _key.readyOps(SelectChannelOperation.OP_READ)
     }
 

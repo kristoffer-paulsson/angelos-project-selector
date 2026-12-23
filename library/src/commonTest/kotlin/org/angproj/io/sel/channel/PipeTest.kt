@@ -56,10 +56,12 @@ class PipeTest {
             with(sp.openPipe(Default)) {
                 val sink = sinkChannel { }
                 sourceChannel {
+                    assertEquals(4097, bytesToRead)
                     assertEquals(0x7F, readByte())
                     (0 until testSeg.limit step size).forEach {
                         sourceAssert(this, testSeg, it)
                     }
+                    assertEquals(0, bytesToRead)
                     close()
                 }
 
@@ -125,6 +127,12 @@ class PipeTest {
             { s, seg, idx -> s.writeLong(seg.getLong(idx, false), false) },
             { s, seg, idx -> assertEquals(seg.getLong(idx, false), s.readLong(false)) }
         )
+
+        breakSegmentDataShuffle(
+            TypeSize.longSize,
+            { s, seg, idx -> s.writeLong(seg.getLong(idx, true), true) },
+            { s, seg, idx -> assertEquals(seg.getLong(idx, true), s.readLong(true)) }
+        )
     }
 
     @Test
@@ -133,6 +141,12 @@ class PipeTest {
             TypeSize.intSize,
             { s, seg, idx -> s.writeInt(seg.getInt(idx, false), false) },
             { s, seg, idx -> assertEquals(seg.getInt(idx, false), s.readInt(false)) }
+        )
+
+        breakSegmentDataShuffle(
+            TypeSize.intSize,
+            { s, seg, idx -> s.writeInt(seg.getInt(idx, true), true) },
+            { s, seg, idx -> assertEquals(seg.getInt(idx, true), s.readInt(true)) }
         )
     }
 
@@ -143,6 +157,12 @@ class PipeTest {
             { s, seg, idx -> s.writeShort(seg.getShort(idx, false), false) },
             { s, seg, idx -> assertEquals(seg.getShort(idx, false), s.readShort(false)) }
         )
+
+        breakSegmentDataShuffle(
+            TypeSize.shortSize,
+            { s, seg, idx -> s.writeShort(seg.getShort(idx, true), true) },
+            { s, seg, idx -> assertEquals(seg.getShort(idx, true), s.readShort(true)) }
+        )
     }
 
     @Test
@@ -152,11 +172,5 @@ class PipeTest {
             { s, seg, idx -> s.writeByte(seg.getByte(idx)) },
             { s, seg, idx -> assertEquals(seg.getByte(idx), s.readByte()) }
         )
-    }
-
-    @Test
-    fun testFixNTrix() = runTest {
-        println(Default.totalSize)
-        println(Default.segmentSize)
     }
 }

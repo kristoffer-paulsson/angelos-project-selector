@@ -23,6 +23,7 @@ import org.angproj.io.sel.channel.Pipe
 import org.angproj.io.sel.channel.SegmentQueue
 import org.angproj.io.sel.channel.SelectableChannel
 import org.angproj.io.sel.channel.ServerSocket
+import org.angproj.io.sel.driver.Driver
 import org.angproj.sec.util.ensure
 
 object Mocks {
@@ -35,7 +36,9 @@ object Mocks {
             memMgr: MemoryManager<S>,
             mode: Pipe.Mode
         ) = Pipe(innerSelector, mode).apply {
-            open(SegmentQueue(Default))
+                val segmentQueue = SegmentQueue(Default)
+                if(mode == Pipe.Mode.PULL) segmentQueue.toggleMode()
+                open(segmentQueue)
         }
 
         override fun <S : SelectableChannel<*>> openFileSocket(): FileSocket<S> {

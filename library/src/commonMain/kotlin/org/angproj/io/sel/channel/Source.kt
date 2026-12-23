@@ -44,6 +44,7 @@ public class Source(
 
     public fun notifyWrite() {
         cleanupSegment<Unit>()
+        segQueue.toggleMode()
         _key.readyOps(SelectChannelOperation.OP_WRITE)
     }
 

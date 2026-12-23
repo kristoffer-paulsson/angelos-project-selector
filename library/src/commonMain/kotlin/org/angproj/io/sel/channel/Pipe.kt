@@ -89,6 +89,10 @@ public class Pipe(
 public class SegmentQueue<S: Segment<S>>(
     private val memoryManager: MemoryManager<S>
 ): Closeable {
+    private enum class Mode {WRITE, READ;}
+
+    private var _mode = Mode.WRITE
+
     private var _closed = false
 
     private val segmentQueue: ArrayDeque<S> = ArrayDeque()
@@ -109,7 +113,16 @@ public class SegmentQueue<S: Segment<S>>(
     public val current: Segment<*>
         get() = _current ?: Segment.nullSegment
 
+    public fun toggleMode() {
+        check(_current == null) { "Can't toggle mode with a blocking segment" }
+        _mode = when(_mode) {
+            Mode.WRITE -> Mode.READ
+            Mode.READ -> Mode.WRITE
+        }
+    }
+
     public fun readySegment(): Segment<*> {
+        check(_mode == Mode.WRITE)
         check(!_closed) { "Pipe has already closed" }
         check(_current == null) { "Blocking segment" }
         _current = memoryManager.allocate()
@@ -121,12 +134,14 @@ public class SegmentQueue<S: Segment<S>>(
     }
 
     public fun pushSegment() {
+        check(_mode == Mode.WRITE)
         segmentQueue.addFirst(checkNotNull(_current))
         _effectiveBytes += _current!!.limit
         _current = null
     }
 
     public fun popSegment(): Segment<*> {
+        check(_mode == Mode.READ)
         check(_current == null) { "Blocking segment" }
         _current = segmentQueue.removeLast()
         _effectiveBytes -= _current!!.limit
@@ -134,6 +149,7 @@ public class SegmentQueue<S: Segment<S>>(
     }
 
     public fun recycleSegment() {
+        check(_mode == Mode.READ)
         checkNotNull(_current).let {
             _bytesAllocated -= it.size
         }

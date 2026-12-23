@@ -39,7 +39,9 @@ public object Driver : SelectorProvider {
 
     public override suspend fun<S: Segment<S>> openPipe(memMgr: MemoryManager<S>, mode: Pipe.Mode): Pipe {
         return Pipe(innerSelector, mode).apply {
-            open(SegmentQueue(Default))
+            val segmentQueue = SegmentQueue(Default)
+            if(mode == Pipe.Mode.PULL) segmentQueue.toggleMode()
+            open(segmentQueue)
         }
     }
 
