@@ -205,6 +205,18 @@ class SegmentQueueTest {
     }
 
     @Test
+    fun testRecycleSegmentWrongMode() {
+        val segmentQueue = SegmentQueue(Default)
+
+        assertFailsWith<IllegalStateException> { segmentQueue.recycleSegment() }
+
+        assertEquals(0, segmentQueue.queueSize)
+        assertEquals(0, segmentQueue.bytesAllocated)
+        assertEquals(0, segmentQueue.effectiveBytes)
+        assertTrue(segmentQueue.current.isNull())
+    }
+
+    @Test
     fun testClose() {
         val segmentQueue = SegmentQueue(Default)
         segmentQueue.readySegment().apply {
